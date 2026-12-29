@@ -1,0 +1,55 @@
+name: Build
+
+# Started by hand only: Actions > Build > Run workflow
+on:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -A x64
+      - run: cmake --build build --config Release --parallel
+      - run: ctest --test-dir build -C Release --output-on-failure
+      - name: Collect
+        shell: bash
+        run: |
+          mkdir -p package
+          cp "build/KP3Standalone_artefacts/Release/KP3 Control Center.exe" package/
+          cp -R "build/KP3Plugin_artefacts/Release/VST3/KP3 Control Center.vst3" package/
+      - uses: actions/upload-artifact@v4
+        with: { name: KP3-Control-Center-Windows-x64, path: package }
+
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -G Xcode
+      - run: cmake --build build --config Release --parallel
+      - run: ctest --test-dir build -C Release --output-on-failure
+      - name: Sign locally and validate the Audio Unit
+        run: |
+          codesign --force --deep -s - "build/KP3Standalone_artefacts/Release/KP3 Control Center.app"
+          codesign --force --deep -s - "build/KP3Plugin_artefacts/Release/VST3/KP3 Control Center.vst3"
+          codesign --force --deep -s - "build/KP3Plugin_artefacts/Release/AU/KP3 Control Center.component"
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R "build/KP3Plugin_artefacts/Release/AU/KP3 Control Center.component" ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar || true
+          auval -v aumi Kp3p Kp3c
+      - name: Collect (tar keeps the executable flags)
+        run: |
+          mkdir package
+          cp -R "build/KP3Standalone_artefacts/Release/KP3 Control Center.app" build/KP3Plugin_artefacts/Release/VST3/*.vst3 build/KP3Plugin_artefacts/Release/AU/*.component package/
+          tar -czf KP3-Control-Center-macOS-universal.tar.gz -C package .
+      - uses: actions/upload-artifact@v4
+        with: { name: KP3-Control-Center-macOS-universal, path: KP3-Control-Center-macOS-universal.tar.gz }
+
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build xvfb libasound2-dev libx11-dev libxext-dev libxrandr-dev libxinerama-dev libxcursor-dev libfreetype-dev libfontconfig1-dev
+      - run: cmake -S . -B build -G Ninja
+      - run: cmake --build build
+      - run: xvfb-run -a ctest --test-dir build --output-on-failure

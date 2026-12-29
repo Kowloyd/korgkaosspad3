@@ -1,0 +1,19 @@
+KP3 Control Center
+Copyright (C) 2026 the KP3 Control Center authors
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU Affero General Public License, version 3, as published by
+the Free Software Foundation: https://www.gnu.org/licenses/agpl-3.0.txt
+
+This program is distributed WITHOUT ANY WARRANTY; without even the implied
+warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+
+SPDX-License-Identifier: AGPL-3.0-only
+
+Why this licence: the program links JUCE, which is offered under AGPLv3 or a
+commercial JUCE licence. To distribute a closed-source version, obtain a JUCE
+licence and replace this file; the application's own source has no other
+licence dependency.
+
+KORG and KAOSS PAD are trademarks of KORG Inc. This project is independent,
+is not affiliated with KORG, and contains no KORG software.
